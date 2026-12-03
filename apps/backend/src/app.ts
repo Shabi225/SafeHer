@@ -5,6 +5,7 @@ import healthRoutes from "./routes/health.routes";
 import locationRoutes from "./routes/location.routes";
 import authRoutes from "./routes/auth.routes";
 import sosRoutes from "./routes/sos.routes";
+import mediaRoutes from "./routes/media.routes";
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/location", locationRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/sos", sosRoutes);
+app.use("/api/media", mediaRoutes);
 
 app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   console.error("Unhandled API error:", err);

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import GuardianLiveLocation from "../../components/GuardianLiveLocation";
+import GuardianSosMedia from "../../components/GuardianSosMedia";
 import GuardianModal from "../../components/GuardianModal";
 import GuardianProfileSettingsModal from "../../components/GuardianProfileSettingsModal";
 import {
@@ -428,6 +429,8 @@ export default function GuardianDashboard() {
             </div>
           </div>
         </div>
+
+        <GuardianSosMedia key={selectedUser?.userId || "none"} targetUser={selectedUser} />
 
         {/* Guardian Actions */}
         <div className="panel" style={{ marginTop: 15 }}>
