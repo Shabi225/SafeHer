@@ -1,13 +1,19 @@
 {
   "expo": {
-    "name": "mobile",
-    "slug": "mobile",
+    "name": "SafeHer",
+    "slug": "safeher",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
+    "scheme": "safeher",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "SafeHer uses your location to share live GPS with your trusted guardians and during SOS emergencies.",
+        "NSMicrophoneUsageDescription": "SafeHer uses your microphone to record emergency audio evidence for your guardians.",
+        "NSCameraUsageDescription": "SafeHer uses your camera to record emergency video evidence for your guardians."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -16,13 +22,40 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO"
+      ],
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "SafeHer uses your location to share live GPS with trusted guardians and during SOS emergencies."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "SafeHer uses your camera to record emergency video evidence.",
+          "microphonePermission": "SafeHer uses your microphone to record emergency audio evidence.",
+          "recordAudioAndroid": true
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "SafeHer uses your microphone to record emergency audio evidence."
+        }
+      ],
+      "expo-video"
     ]
   }
 }
