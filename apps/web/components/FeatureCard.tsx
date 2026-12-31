@@ -19,11 +19,6 @@ export default function FeatureCard({
     <button
       className="feature-card"
       onClick={() => router.push("/login")}
-      style={{
-        border: "1px solid var(--border)",
-        textAlign: "left",
-        width: "100%",
-      }}
     >
       <div className="feature-icon">
         {icon}
