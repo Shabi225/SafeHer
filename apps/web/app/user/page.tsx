@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 
 import ToolCard from "../../components/ToolCard";
 import UserLiveLocation from "../../components/UserLiveLocation";
+import UserSosMedia from "../../components/UserSosMedia";
 import GuardianModal from "../../components/GuardianModal";
 import ProfileSettingsModal from "../../components/ProfileSettingsModal";
 import {
@@ -34,6 +35,7 @@ export default function UserDashboard() {
 
   const [isGuardianModalOpen, setIsGuardianModalOpen] = useState(false);
   const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false);
+  const [showRecordings, setShowRecordings] = useState(false);
 
   const sosTimerRef = useRef<NodeJS.Timeout | null>(null);
   const recorder = useSosRecorder(currentUser?.id);
@@ -431,6 +433,45 @@ export default function UserDashboard() {
             }}
           />
         </div>
+
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "flex-start",
+            gap: 10,
+            marginTop: 14,
+            marginBottom: showRecordings ? 4 : 14,
+            flexWrap: "wrap",
+          }}
+        >
+          <button
+            type="button"
+            className={showRecordings ? "dark-button" : "primary-button"}
+            onClick={() => {
+              const next = !showRecordings;
+              setShowRecordings(next);
+              if (next) {
+                setTimeout(() => {
+                  document
+                    .getElementById("my-recordings")
+                    ?.scrollIntoView({ behavior: "smooth" });
+                }, 50);
+              }
+            }}
+          >
+            {showRecordings
+              ? "Hide My Recordings"
+              : "🎬 View My Recordings"}
+          </button>
+        </div>
+
+        {showRecordings && (
+          <UserSosMedia
+            userId={currentUser.id}
+            isRecording={recorder.isRecording}
+            onClose={() => setShowRecordings(false)}
+          />
+        )}
 
         <UserLiveLocation
           userId={currentUser.id}

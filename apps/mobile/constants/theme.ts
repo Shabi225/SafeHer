@@ -1,4 +1,6 @@
-export const colors = {
+export type ThemeMode = "light" | "dark";
+
+export const lightColors = {
   // Main brand colors
   primary: "#E63950",
   primaryLight: "#FFF0F2",
@@ -6,6 +8,8 @@ export const colors = {
   // Backgrounds
   background: "#F8F8FA",
   surface: "#FFFFFF",
+  surfaceAlt: "#FAFAFC",
+  surfaceMuted: "#F5F5F7",
   darkSurface: "#17171C",
 
   // Text
@@ -24,6 +28,39 @@ export const colors = {
   // Utility
   transparent: "transparent",
 };
+
+export const darkColors: typeof lightColors = {
+  // Main brand colors
+  primary: "#FF4D64",
+  primaryLight: "#33161B",
+
+  // Backgrounds
+  background: "#0F0F13",
+  surface: "#1A1A22",
+  surfaceAlt: "#22222C",
+  surfaceMuted: "#262632",
+  darkSurface: "#2D2D3A",
+
+  // Text
+  text: "#F4F4F6",
+  mutedText: "#A1A1AD",
+  white: "#FFFFFF",
+
+  // Borders
+  border: "#2E2E3A",
+
+  // Status colors
+  success: "#39B976",
+  warning: "#F0B04D",
+  danger: "#FF5263",
+
+  // Utility
+  transparent: "transparent",
+};
+
+export type AppColors = typeof lightColors;
+
+export const colors = lightColors;
 
 export const spacing = {
   xs: 4,

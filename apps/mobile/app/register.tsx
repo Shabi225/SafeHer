@@ -1,276 +1,261 @@
+import { useCallback, useEffect, useState } from "react";
 import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
-  SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { useState } from "react";
-import { colors } from "../constants/theme";
-import { login } from "../lib/auth";
-
-type Role = "user" | "guardian" | "volunteer";
+import RoleSelector from "../components/RoleSelector";
+import ServerStatusBanner from "../components/ServerStatusBanner";
+import { radius } from "../constants/theme";
+import { checkServerHealth } from "../lib/api";
+import { isValidMobileNumber, registerAccount, Role } from "../lib/auth";
+import { useAppPreferences } from "../lib/preferences";
 
 export default function RegisterScreen() {
+  const { colors, isDark, toggleTheme } = useAppPreferences();
   const [role, setRole] = useState<Role>("user");
   const [name, setName] = useState("");
+  const [age, setAge] = useState("");
   const [phone, setPhone] = useState("");
+  const [occupation, setOccupation] = useState("");
+  const [address, setAddress] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [serverOnline, setServerOnline] = useState<boolean | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [dbMode, setDbMode] = useState<string | undefined>();
+  const [baseUrl, setBaseUrl] = useState<string | undefined>();
 
-  const handleRegister = () => {
-    login(role);
+  const verifyServer = useCallback(async () => {
+    setChecking(true);
+    const health = await checkServerHealth();
+    setServerOnline(health.online);
+    setDbMode(health.mode);
+    setBaseUrl(health.baseUrl);
+    setChecking(false);
+  }, []);
 
-    if (role === "user") {
-      router.replace("/dashboard");
+  useEffect(() => {
+    verifyServer();
+  }, [verifyServer]);
+
+  async function handleRegister() {
+    setError(null);
+    const trimmedName = name.trim();
+    const trimmedOcc = occupation.trim();
+    const trimmedAddr = address.trim();
+    const numericAge = Number(age.trim());
+
+    if (!trimmedName) {
+      setError("Please enter your full name.");
+      return;
     }
-  };
+    if (!isValidMobileNumber(phone)) {
+      setError("Please enter a valid 10-digit mobile number (e.g. +91 98765 43210).");
+      return;
+    }
+    if (!age.trim() || !Number.isFinite(numericAge) || numericAge < 10 || numericAge > 120) {
+      setError("Please enter a valid age between 10 and 120.");
+      return;
+    }
+    if (!trimmedOcc) {
+      setError("Please enter your occupation.");
+      return;
+    }
+    if (!trimmedAddr) {
+      setError("Please enter your home or current address.");
+      return;
+    }
+
+    setLoading(true);
+    const res = await registerAccount({
+      phoneNumber: phone,
+      role,
+      name: trimmedName,
+      age: Math.round(numericAge),
+      occupation: trimmedOcc,
+      address: trimmedAddr,
+    });
+    setLoading(false);
+
+    if (res.success && res.session) {
+      router.replace(`/${res.session.role}`);
+    } else {
+      if (res.serverUnavailable) setServerOnline(false);
+      setError(res.error || "Unable to complete registration.");
+    }
+  }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
-        <Pressable
-          onPress={() => router.back()}
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
         >
-          <Text style={styles.back}>← Back</Text>
-        </Pressable>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+            <Pressable onPress={() => router.back()}>
+              <Text style={[styles.back, { color: colors.mutedText }]}>← Back</Text>
+            </Pressable>
+            <Pressable
+              onPress={toggleTheme}
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: radius.md,
+                borderWidth: 1,
+                borderColor: colors.border,
+                backgroundColor: colors.surface,
+              }}
+            >
+              <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>
+                {isDark ? "☀️ Light" : "🌙 Dark"}
+              </Text>
+            </Pressable>
+          </View>
 
-        <Text style={styles.brand}>
-          SafeHer
-        </Text>
-
-        <Text style={styles.title}>
-          Create your account.
-        </Text>
-
-        <Text style={styles.description}>
-          Choose how you'll use SafeHer.
-        </Text>
-
-        <Text style={styles.label}>
-          Select your role
-        </Text>
-
-        <View style={styles.roles}>
-          <Role
-            icon="👤"
-            label="User"
-            selected={role === "user"}
-            onPress={() => setRole("user")}
-          />
-
-          <Role
-            icon="🛡️"
-            label="Guardian"
-            selected={role === "guardian"}
-            onPress={() => setRole("guardian")}
-          />
-
-          <Role
-            icon="🤝"
-            label="Volunteer"
-            selected={role === "volunteer"}
-            onPress={() => setRole("volunteer")}
-          />
-        </View>
-
-        <Text style={styles.label}>
-          Full name
-        </Text>
-
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Your name"
-          placeholderTextColor="#A0A0A8"
-          style={styles.input}
-        />
-
-        <Text style={styles.label}>
-          Phone number
-        </Text>
-
-        <TextInput
-          value={phone}
-          onChangeText={setPhone}
-          placeholder="+91 XXXXX XXXXX"
-          placeholderTextColor="#A0A0A8"
-          keyboardType="phone-pad"
-          style={styles.input}
-        />
-
-        <Pressable
-          onPress={handleRegister}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryText}>
-            Create account
+          <Text style={[styles.brand, { color: colors.primary }]}>SafeHer</Text>
+          <Text style={[styles.title, { color: colors.text }]}>Create your profile.</Text>
+          <Text style={[styles.description, { color: colors.mutedText }]}>
+            Every new joinee must complete their profile. One mobile number can
+            register once per role.
           </Text>
-        </Pressable>
 
-        <View style={styles.loginRow}>
-          <Text style={styles.muted}>
-            Already have an account?
-          </Text>
+          <View style={{ marginTop: 16 }}>
+            <ServerStatusBanner
+              online={serverOnline}
+              checking={checking}
+              dbMode={dbMode}
+              baseUrl={baseUrl}
+              onRetry={verifyServer}
+            />
+          </View>
+
+          {error && (
+            <View style={styles.errorBox}>
+              <Text style={[styles.errorText, { color: colors.danger }]}>⚠️ {error}</Text>
+            </View>
+          )}
+
+          <Text style={[styles.label, { color: colors.text }]}>I am joining as *</Text>
+          <RoleSelector role={role} onChange={setRole} />
+
+          <Text style={[styles.label, { color: colors.text }]}>Full name *</Text>
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="e.g. Ananya Roy"
+            placeholderTextColor={colors.mutedText}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>Age *</Text>
+          <TextInput
+            value={age}
+            onChangeText={setAge}
+            placeholder="e.g. 24"
+            placeholderTextColor={colors.mutedText}
+            keyboardType="number-pad"
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>Mobile number *</Text>
+          <TextInput
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="+91 98765 43210"
+            placeholderTextColor={colors.mutedText}
+            keyboardType="phone-pad"
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>Occupation *</Text>
+          <TextInput
+            value={occupation}
+            onChangeText={setOccupation}
+            placeholder="e.g. Software Engineer, Student"
+            placeholderTextColor={colors.mutedText}
+            style={[styles.input, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          />
+
+          <Text style={[styles.label, { color: colors.text }]}>Home / Current address *</Text>
+          <TextInput
+            value={address}
+            onChangeText={setAddress}
+            placeholder="House/Flat No, Street, Area, City, PIN"
+            placeholderTextColor={colors.mutedText}
+            multiline
+            numberOfLines={2}
+            style={[styles.input, styles.textArea, { backgroundColor: colors.surface, borderColor: colors.border, color: colors.text }]}
+          />
 
           <Pressable
-            onPress={() => router.push("/login")}
+            onPress={handleRegister}
+            disabled={loading}
+            style={[styles.primaryButton, { backgroundColor: colors.primary }]}
           >
-            <Text style={styles.loginLink}>
-              Login
-            </Text>
+            {loading ? (
+              <ActivityIndicator color={colors.white} />
+            ) : (
+              <Text style={[styles.primaryText, { color: colors.white }]}>Create Profile &amp; Continue ➜</Text>
+            )}
           </Pressable>
-        </View>
-      </View>
+
+          <View style={styles.footerRow}>
+            <Text style={[styles.muted, { color: colors.mutedText }]}>Already have an account?</Text>
+            <Pressable onPress={() => router.push("/login")}>
+              <Text style={[styles.link, { color: colors.primary }]}>Login</Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-function Role({
-  icon,
-  label,
-  selected,
-  onPress,
-}: {
-  icon: string;
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[
-        styles.role,
-        selected && styles.roleSelected,
-      ]}
-    >
-      <Text>{icon}</Text>
-
-      <Text
-        style={[
-          styles.roleText,
-          selected && styles.roleTextSelected,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-
-  container: {
-    flex: 1,
-    padding: 24,
-  },
-
-  back: {
-    color: colors.mutedText,
-    marginBottom: 42,
-  },
-
-  brand: {
-    color: colors.primary,
-    fontWeight: "900",
-    fontSize: 18,
-  },
-
-  title: {
-    color: colors.text,
-    fontSize: 32,
-    fontWeight: "900",
-    marginTop: 10,
-  },
-
-  description: {
-    color: colors.mutedText,
-    marginTop: 8,
-  },
-
-  label: {
-    marginTop: 25,
-    marginBottom: 9,
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: "800",
-  },
-
-  roles: {
-    flexDirection: "row",
-    gap: 8,
-  },
-
-  role: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 13,
-    borderRadius: 15,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: "#FFFFFF",
-  },
-
-  roleSelected: {
-    borderColor: colors.primary,
+  safeArea: { flex: 1 },
+  container: { padding: 24, paddingBottom: 44 },
+  back: { fontSize: 13 },
+  brand: { fontWeight: "900", fontSize: 18 },
+  title: { fontSize: 32, fontWeight: "900", marginTop: 8 },
+  description: { marginTop: 8, fontSize: 13, lineHeight: 19 },
+  errorBox: {
+    padding: 12,
+    borderRadius: radius.md,
     backgroundColor: "#FFF0F2",
-  },
-
-  roleText: {
-    color: colors.mutedText,
-    fontSize: 11,
-    fontWeight: "700",
-    marginTop: 5,
-  },
-
-  roleTextSelected: {
-    color: colors.primary,
-  },
-
-  input: {
-    height: 52,
-    backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    paddingHorizontal: 15,
-    color: colors.text,
+    borderColor: "#F6BEC6",
+    marginBottom: 8,
   },
-
+  errorText: { fontSize: 12, fontWeight: "700" },
+  label: { marginTop: 16, marginBottom: 7, fontSize: 12, fontWeight: "800" },
+  input: {
+    minHeight: 50,
+    borderWidth: 1,
+    borderRadius: radius.md,
+    paddingHorizontal: 14,
+  },
+  textArea: { minHeight: 74, paddingTop: 12, textAlignVertical: "top" },
   primaryButton: {
-    marginTop: 24,
-    backgroundColor: colors.primary,
-    borderRadius: 14,
+    marginTop: 22,
+    borderRadius: radius.md,
     paddingVertical: 16,
     alignItems: "center",
   },
-
-  primaryText: {
-    color: "#FFFFFF",
-    fontWeight: "900",
-  },
-
-  loginRow: {
-    marginTop: 20,
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 5,
-  },
-
-  muted: {
-    color: colors.mutedText,
-    fontSize: 12,
-  },
-
-  loginLink: {
-    color: colors.primary,
-    fontWeight: "800",
-    fontSize: 12,
-  },
+  primaryText: { fontWeight: "900", fontSize: 15 },
+  footerRow: { marginTop: 20, flexDirection: "row", justifyContent: "center", gap: 6 },
+  muted: { fontSize: 12 },
+  link: { fontWeight: "800", fontSize: 12 },
 });
